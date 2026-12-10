@@ -128,7 +128,11 @@ const ga4Script = `<script async src="https://www.googletagmanager.com/gtag/js?i
     --f-mono: "JetBrains Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--accent-sky) 35%, transparent) transparent;
+  }
   body {
     background-color: var(--bg); color: var(--ink-100); font-family: var(--f-jp);
     -webkit-font-smoothing: antialiased; overflow-x: hidden;
@@ -143,10 +147,6 @@ const ga4Script = `<script async src="https://www.googletagmanager.com/gtag/js?i
   }
   a { color: inherit; text-decoration: none; }
   ::selection { background: color-mix(in oklch, var(--accent-cyan) 35%, transparent); color: #fff; }
-  html {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklch, var(--accent-sky) 35%, transparent) transparent;
-  }
   @supports not (scrollbar-color: auto) {
     ::-webkit-scrollbar { width: 10px; }
     ::-webkit-scrollbar-thumb { background: color-mix(in oklch, var(--accent-sky) 35%, transparent); }
@@ -320,7 +320,7 @@ const ga4Script = `<script async src="https://www.googletagmanager.com/gtag/js?i
   .mod .chan.rest { font-size: 18px; font-weight: 500; color: #333; }
   .mod .chan:hover { padding-left: 34px; }
 
-  @media (max-width: 720px) {
+  @media (width <= 720px) {
     .stack { padding: 32px 16px 28px; gap: 34px; }
     .swiss h3 { font-size: 40px; }
     .bau { grid-template-columns: 1fr; }
@@ -371,7 +371,7 @@ const ga4Script = `<script async src="https://www.googletagmanager.com/gtag/js?i
     .dst-work { font-size: 13px; }
   }
 
-  @media (max-width: 420px) {
+  @media (width <= 420px) {
     .stack { padding: 26px 12px 24px; gap: 30px; }
     .suprem .s-pic { margin-top: 104px; }
     .swiss h3 { font-size: 34px; }
@@ -568,28 +568,39 @@ const ga4Script = `<script async src="https://www.googletagmanager.com/gtag/js?i
   <span>© {currentYear} bidri</span>
 </footer>
 
-<script is:inline>
-  (function () {
-    var secs = [].slice.call(document.querySelectorAll('.sec[data-bg]'));
-    if (!secs.length) return;
-    var raf = null;
-    function update() {
-      raf = null;
-      var mid = window.innerHeight * 0.5;
-      var best = null, bestDist = Infinity;
-      for (var i = 0; i < secs.length; i++) {
-        var r = secs[i].getBoundingClientRect();
-        var c = r.top + r.height / 2;
-        var d = Math.abs(c - mid);
-        if (d < bestDist) { bestDist = d; best = secs[i]; }
+<script>
+  const sections = [...document.querySelectorAll<HTMLElement>(".sec[data-bg]")];
+  if (sections.length > 0) {
+    let rafId: number | null = null;
+
+    const update = () => {
+      rafId = null;
+      const mid = window.innerHeight * 0.5;
+      let best: HTMLElement | null = null;
+      let bestDist = Infinity;
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect();
+        const dist = Math.abs(rect.top + rect.height / 2 - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = section;
+        }
       }
-      if (best) document.body.style.backgroundColor = best.getAttribute('data-bg');
-    }
-    function onScroll() { if (raf == null) raf = requestAnimationFrame(update); }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+      if (best?.dataset.bg) {
+        document.body.style.backgroundColor = best.dataset.bg;
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(update);
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     update();
-  })();
+  }
 </script>
 
 </body>
